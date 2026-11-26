@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0d0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Exile Pocket — Guide leveling PoE</title>
+<style>
+:root{
+  --bg:#0e0d0b;--panel:#18160f;--panel2:#221f16;--line:#342e20;--txt:#e8e0cc;--mut:#9a8f78;
+  --gold:#c8a24a;--gold2:#f0d080;--red:#d0533f;--blue:#5a8fd8;--green:#6db36a;--uniq:#d07a2c;--rare:#e6d65a;--magic:#8888ff;
+  --r:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(14,13,11,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:8px;align-items:center}
+header h1{font-size:15px;margin:0;color:var(--gold2);letter-spacing:.5px;white-space:nowrap}
+header select{flex:1;min-width:0}
+select,input,textarea,button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,monospace;font-size:12px}
+input[type=text],input[type=url]{width:100%}
+button{cursor:pointer;background:linear-gradient(#2c2618,#201c12);border-color:#4a3f26;color:var(--gold2)}
+button.pri{background:linear-gradient(#6b5320,#4a3914);border-color:#8a6b2a;color:#fff3cf;font-weight:600}
+button.ghost{background:none;border-color:transparent;color:var(--mut);padding:6px}
+button.sm{padding:4px 9px;font-size:13px}
+main{padding:10px 10px 20px;max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:#121009;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mut);padding:8px 0 7px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:19px;line-height:1;font-weight:400}
+nav button.on{color:var(--gold2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:0 0 10px}
+.card.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.card.done{opacity:.55}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.sp{flex:1}
+h2{font-size:16px;margin:0;color:var(--gold2)}
+h3{font-size:13px;margin:10px 0 4px;color:var(--gold);text-transform:uppercase;letter-spacing:.6px}
+.mut{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--panel2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.pill.g{color:var(--gold2);border-color:#5a4a26}
+.pill.add{color:#9fe09c;border-color:#2f5a2d}
+.pill.rem{color:#f09a8a;border-color:#6a2f26}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #2a251a}
+.chk:first-of-type{border-top:0}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--gold);flex:none}
+.chk.on span{text-decoration:line-through;color:var(--mut)}
+.gem{display:flex;align-items:center;gap:6px;padding:5px 0}
+.gem i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}
+.gem.sup i{border-radius:2px;background:#6c6650}
+.gem.off{opacity:.4;text-decoration:line-through}
+.gem small{color:var(--mut);margin-left:auto;font-size:12px}
+.grp{border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:8px 0}
+.grp .lbl{font-size:12px;color:var(--mut)}
+.diff{font-size:13px;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px}
+.seg{display:flex;overflow-x:auto;gap:6px;padding:2px 0 10px;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{white-space:nowrap;padding:6px 12px;border-radius:99px;font-size:13px;color:var(--mut);background:var(--panel)}
+.seg button.on{color:#1a1408;background:var(--gold2);border-color:var(--gold2);font-weight:600}
+.item{border-radius:10px;border:1px solid var(--line);background:#14120c;margin:0 0 8px;overflow:hidden}
+.item>summary{list-style:none;padding:8px 10px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.item>summary::-webkit-details-marker{display:none}
+.item .slot{font-size:11px;color:var(--mut);width:64px;flex:none;text-transform:uppercase}
+.item .nm{font-weight:600;line-height:1.2}
+.item .bs{font-size:12px;color:var(--mut)}
+.item .mods{padding:0 10px 10px 82px;font-size:13px;color:#a9a3ff}
+.item .mods div{padding:1px 0}
+.item .mods .imp{color:#c9c2a8}
+.item .mods .cr{color:#b4e0ff}
+.r-UNIQUE .nm{color:var(--uniq)}.r-RARE .nm{color:var(--rare)}.r-MAGIC .nm{color:var(--magic)}.r-NORMAL .nm{color:#ddd}.r-RELIC .nm{color:#8fe08a}
+.node{padding:6px 0;border-top:1px dashed #2a251a}
+.node:first-child{border-top:0}
+.node b{color:var(--gold2)}
+.node.K b{color:#f2a65a}
+.node.A b{color:#7fd0c8}
+.node.M b{color:#b9a0ff}
+.node .st{font-size:12px;color:var(--mut)}
+.notes{white-space:pre-wrap;font-size:14px}
+.lvl{display:flex;align-items:center;gap:6px}
+.lvl input{width:58px;text-align:center;padding:6px}
+.lvl button{padding:6px 12px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+.bar{height:6px;background:var(--panel2);border-radius:9px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#8a6b2a,var(--gold2))}
+a{color:var(--gold2)}
+.tl{font-size:13px;padding:6px 0 0;border-top:1px solid #2a251a;margin-top:6px}
+.tl .k{color:var(--gold);font-weight:600}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#2c2618;border:1px solid var(--gold);color:var(--gold2);padding:8px 14px;border-radius:10px;z-index:9;font-size:14px}
+.warn{color:#f09a8a}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔ Exile Pocket</h1>
+  <select id="buildSel" aria-label="Build"></select>
+  <button class="sm" id="addBtn" aria-label="Importer un build">＋</button>
+</header>
+<main id="main"></main>
+<nav id="nav"></nav>
+
+<script>
+"use strict";
+/* ============ Données leveling (PoE 1) ============ */
+const ACTS = [
+  {n:1, lv:[1,12], q:[["The Dweller of the Deep",1],["The Marooned Mariner",1]],
+   t:["Enemy at the Gate (Hillock) → 1er gem actif","Mercy Mission (Hailrake) → récompense chez Nessa","Trial of Ascendancy : Lower Prison"]},
+  {n:2, lv:[12,23], q:[["The Way Forward",1],["Deal with the Bandits — tuer les 3",2]],
+   t:["Bandits : tuer les 3 = +2 points (sauf si ton build aide un bandit)","Trials : Chamber of Sins 2, Crypt 2"]},
+  {n:3, lv:[23,33], q:[["Victario's Secrets",1],["Piety's Pets",1]],
+   t:["A Fixture of Fate → Siosa (Library) vend presque tous les gems","Trials : Crematorium, Catacombs, Imperial Gardens","Labyrinthe NORMAL dispo (~niv 33) → 1ère ascendance (2 pts)"]},
+  {n:4, lv:[33,40], q:[["An Indomitable Spirit",1]],
+   t:["Vérifie tes liens 4L avant Malachai"]},
+  {n:5, lv:[40,45], q:[["In Service to Science",1],["Kitava's Torments",1]],
+   t:["⚠ Après Kitava : −30% à toutes les résistances","Prévois du stuff résist avant l'Acte 6"]},
+  {n:6, lv:[45,50], q:[["The Father of War",1],["The Puppet Mistress",1],["The Cloven One",1]],
+   t:["Trials cruels : actes 6 et 7","Remonte tes résistances à 75%"]},
+  {n:7, lv:[50,55], q:[["The Master of a Million Faces",1],["Queen of Despair",1],["Kishara's Star",1]],
+   t:["Labyrinthe CRUEL (~niv 55) → 2e ascendance"]},
+  {n:8, lv:[55,61], q:[["Love is Dead",1],["Reflection of Terror",1],["The Gemling Legion",1]],
+   t:["Trials impitoyables : actes 8 à 10"]},
+  {n:9, lv:[61,65], q:[["Queen of the Sands",1],["The Ruler of Highgate",1]],
+   t:["Achète/monte tes gems de remplacement"]},
+  {n:10,lv:[65,69], q:[["Vilenta's Vengeance",1],["An End to Hunger",2]],
+   t:["⚠ Après Kitava : −30% de plus (total −60%)","Labyrinthe IMPITOYABLE (~niv 68) → 3e ascendance","Ensuite : Kirac, Atlas, Labyrinthe Éternel (~75)"]},
+];
+const DEMO = "eJzNV9tu2zgQfddXcAUU2EWZWKRIXQzZCyd10qBJ27WTzVsXjDS2iVKSK1JpskH-fUFZviabpEBbFH6hOKNzZs6MOVTy502u0DVUWpZFzyX7nougSMtMFtOee3F-tBe5f_ad5KMwsw-Tg1oqa-knzQopuAbVc2PqolQJrd-LHHrupTTpzEVCp1Bkh-v9oYIcCiOU1MZFRlRTMH8vmf1_PLfTd5LxZ6mURiI18hqahzGYnkvcpW0MBsnM7iAjjYKee3qtENkjFB1VAP_KYoo-1krD6g0EhbhSkPVcU9XgIq1K03MPyuwWDaq8rCsXKXFlEzkTsnD7yTHkqBA5jOeQ9twdVKQt5km2NrT7rRjcRV9qoaS57bmNmJvcnV3wQZWKAtC4rqab0ON6Pi8rs7C2xhbffwa_0-Tcd9rFGMyucnRLORqhQZV-g1iPpLARefPUhkqCH6wFeQFolkGGTuV0ZgpbxDciF4_CW7-V29JrycOe5TksC1OVSkGG3oA2VZ0aWRYPedZ-W25LIvpURZ8o0FtQOZhVIw_qSjwo1GUlzGwjovb5KS2fbyZ_1UzDIpuKHNDvtqti748f0lKUbLQUfb7868J_hAJMJR6vyspty2vJ-TzNSaHn8v_At4wvx_w-HfUCotW5jI7KtNYPGVYOrf3l0OM5KIWG6ax8iHpWKyNTYWfBU4Df0P3f1vAvCP8tVEJlqJyg81ldZFBtgC1sHyYry4uSWP-P2qXuO8l5BbCceA0vcfuJXW2d056LTAWwMTFp2M5dG4-_NXHtDnFRUWage25VlgazOOYE08gjEfaD2CeYUo8F2I84w9ynno8Ji2MfU84YwZTFoYcZCznFLPYiD5OQkhgzRoIY-x4NOWY0jDmOiM9dlAttoLodTiaQGt1z3X5yMTrtz4yZ626n8_Xr1_25MLNyAjdSwX5a5p250Fpew16j6Z5NrjMYDAYH07NB0rEvJx2rwkMt-C-tBSaxzynmse972GdRHOLACyKCQy-m2CeE-5gQjwSYxl5AMOeWiRHKCY5IHGHmB16AQy-iOKAeo5j5foAZ81mIOQtihgNCeYx5SOLw5yofe2giC6F-Vf1_qvSYcxIEmMWMcBzHYYCpZzMKCPExocwLMeVBZGPmIcE8jC195IXcphtF2GdeHGEa2nxZTKx7hBmjcfSwqnd3jQGzyI_4_f33LHLHHkB9J3lfGtD9TzdDj3u-dyCKTBrd_RSid_bkFUrtO6f2kJPFtLtz2UZ7fXuNRMIgGu07n9ihmKMKNLqCSVk1pxsKfks6CwonOTGQL2_5dr2-5Nun9oLfH4lKmtsuunh_8tfF0DkXV7USaCS0cMYynytAo_IKnItCfqkBnbzpInGVOg1CE2gXcc8Zl-lnMLqLLvdWP-cknyuZ2vSQ57wVGgXociYNoNY76ViUzXDoOpzRYDR03pRljt4VoJQztuPdzulLUWRb9BFbKDaCL10UsE1a4txVophC19vn98dCFojQV3bU7N5VkdBoeGMqgQ5notTtrvOaIFMueOxbQqmNNxdzdzExjyHXTsRfIVmkFQgNWWtuge7SSkwMZPevKX_VYK5gRqClNqJIwTksq6qeG8geKuOvlTkbHJ8cOmMAM2sSkNeyAHQqJ4COlNCfbaRjI-oitfYtqEe-69peQ-paId-zM1GVphnPO59v0kC-OGU6W06XIOZlgcjag-54LKLacPCbcd0GtBPa-sOpvetuh_Qd2Jql7iedne_t_wD2K-Yx";
+
+const ATLAS_DEFAULT = [
+  {t:"Débloquer l'Atlas : finir l'Acte 10, parler à Kirac", stage:"Début"},
+  {t:"Prendre d'abord les nœuds de sustain de cartes", stage:"Blanches T1–5"},
+  {t:"Faire les objectifs bonus (completion) de chaque carte", stage:"Blanches T1–5"},
+  {t:"Choisir 1–2 mécaniques principales (ex. Essence, Harbinger, Expedition…) et investir l'arbre dedans", stage:"Jaunes T6–10"},
+  {t:"Gardiens Shaper/Elder & conquérants (Baran, Veritania, Al-Hezmin, Drox)", stage:"Jaunes T6–10"},
+  {t:"Voidstone : Searing Exarch", stage:"Rouges T11–16"},
+  {t:"Voidstone : Eater of Worlds", stage:"Rouges T11–16"},
+  {t:"Voidstone : The Maven", stage:"Rouges T11–16"},
+  {t:"Voidstone : Uber Elder", stage:"Rouges T11–16"},
+  {t:"Respec l'arbre vers la stratégie de farm finale", stage:"Endgame"},
+];
+
+/* ============ État ============ */
+const LS = "exilepocket.v1", LST = "exilepocket.tree.v1";
+let mem = {};
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return mem[k]||null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ mem[k]=v; } }
+};
+const S = Object.assign({builds:[], cur:null, tab:"lvl"}, store.get(LS)||{});
+let TREE = store.get(LST);            // {v, n:{id:[name,type,stats]}, m:{effectId:stats}}
+let treeLoading = null;
+const cache = {};                      // id -> parsed build
+const save = () => store.set(LS, S);
+const cur = () => S.builds.find(b=>b.id===S.cur);
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cleanStat = t => String(t).replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g,"$1");
+const toast = m => { const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); };
+
+/* ============ Décodage code PoB ============ */
+async function inflate(bytes, fmt){
+  const ds = new DecompressionStream(fmt);
+  const s = new Blob([bytes]).stream().pipeThrough(ds);
+  return await new Response(s).text();
+}
+async function decodePob(input){
+  let code = input.trim();
+  if (/^https?:\/\//i.test(code)) {
+    let url = code;
+    const m = code.match(/pobb\.in\/(?:u\/[^/]+\/)?([\w-]+)/i);
+    if (m) url = "https://pobb.in/"+m[1]+"/raw";
+    const pb = code.match(/pastebin\.com\/(?:raw\/)?(\w+)/i);
+    if (pb) url = "https://pastebin.com/raw/"+pb[1];
+    try { const r = await fetch(url); if(!r.ok) throw 0; code = (await r.text()).trim(); }
+    catch(e){ throw new Error("Impossible de lire le lien depuis le téléphone (blocage du site). Ouvre le lien, copie le code PoB et colle-le ici."); }
+  }
+  if (code.startsWith("<")) return code;
+  let b = code.replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");
+  while (b.length % 4) b += "=";
+  let bin; try { bin = atob(b); } catch(e){ throw new Error("Code invalide (pas du base64)."); }
+  const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
+  try { return await inflate(bytes, "deflate"); }
+  catch(e){ try { return await inflate(bytes, "deflate-raw"); } catch(e2){ throw new Error("Code PoB invalide ou corrompu."); } }
+}
+
+/* ============ Parsing XML PoB ============ */
+const lvlOf = t => { const m = String(t||"").match(/(?:lv?l|level|niv(?:eau)?|lvl\.?)\s*\.?\s*:?\s*(\d{1,3})/i) || String(t||"").match(/\b(\d{1,3})\b/); const n = m?+m[1]:null; return n && n<=100 ? n : null; };
+const isSup = g => /support/i.test((g.getAttribute("skillId")||"")+(g.getAttribute("gemId")||"")) || /support/i.test(g.getAttribute("nameSpec")||"");
+const gemName = g => g.getAttribute("nameSpec") || (g.getAttribute("skillId")||"").replace(/^Support/,"").replace(/([a-z])([A-Z])/g,"$1 $2") || "?";
+
+function parseItem(text){
+  const L = text.replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
+  let rarity="NORMAL", i=0, sel=null, impl=0;
+  if (/^Rarity:/i.test(L[0])) { rarity = L[0].split(":")[1].trim().toUpperCase(); i=1; }
+  const name = L[i]||"", base = (rarity==="RARE"||rarity==="UNIQUE"||rarity==="RELIC") ? (L[i+1]||"") : "";
+  i += base ? 2 : 1;
+  const meta = /^(Unique ID|Item Level|LevelReq|Sockets|Quality|Radius|Limited to|Variant|League|Catalyst|Has Alt Variant|Prefix|Suffix|Crafted|Talisman Tier|Armour|Evasion|Energy Shield|Ward|\w+BasePercentile|Requires|Shaper Item|Elder Item|\w+ Item$|Cluster Jewel|Corrupted|Mirrored|Split|Synthesised|Fractured Item|Foil)/i;
+  const mods=[];
+  for (; i<L.length; i++){
+    let s=L[i];
+    let m = s.match(/^Selected Variant:\s*(\d+)/i); if (m){ sel=+m[1]; continue; }
+    m = s.match(/^Implicits:\s*(\d+)/i); if (m){ impl=+m[1]; mods.implStart=mods.length; continue; }
+    if (meta.test(s)) { if(/^Corrupted/i.test(s)) mods.push({t:"Corrompu",c:"warn"}); continue; }
+    let variants=null, cls="";
+    s = s.replace(/\{([^}]*)\}/g, (_,tag)=>{ const v=tag.match(/^variant:([\d,]+)/i); if(v) variants=v[1].split(",").map(Number); if(/crafted/i.test(tag)) cls="cr"; return ""; }).trim();
+    if (variants && sel && !variants.includes(sel)) continue;
+    if (!s) continue;
+    mods.push({t:s, c:cls});
+  }
+  if (impl && mods.implStart!==undefined) for (let k=mods.implStart; k<mods.implStart+impl && k<mods.length; k++) mods[k].c = mods[k].c||"imp";
+  return {rarity, name, base, mods};
+}
+
+function parseBuild(xml){
+  const d = new DOMParser().parseFromString(xml, "application/xml");
+  if (d.querySelector("parsererror") || !d.querySelector("PathOfBuilding, PathOfBuilding2")) throw new Error("XML PoB non reconnu.");
+  const B = d.querySelector("Build");
+  const info = { cls:B?.getAttribute("className")||"", asc:B?.getAttribute("ascendClassName")||"", level:+(B?.getAttribute("level")||1), poe2: !!d.querySelector("PathOfBuilding2") };
+  // Skills
+  const skEl = d.querySelector("Skills");
+  let sets = [...(skEl?.querySelectorAll(":scope > SkillSet")||[])];
+  const mkGroups = parent => [...parent.querySelectorAll(":scope > Skill")].map(s=>({
+    label: s.getAttribute("label")||"", slot: s.getAttribute("slot")||"", on: s.getAttribute("enabled")!=="false",
+    gems: [...s.querySelectorAll(":scope > Gem")].map(g=>({ n:gemName(g), lv:g.getAttribute("level"), q:g.getAttribute("quality"), sup:isSup(g), on:g.getAttribute("enabled")!=="false" }))
+  })).filter(g=>g.gems.length);
+  let skillSets = sets.length ? sets.map((s,i)=>({title:s.getAttribute("title")||("Set "+(i+1)), groups:mkGroups(s)}))
+                              : (skEl ? [{title:"Gemmes", groups:mkGroups(skEl)}] : []);
+  // Tree
+  const specs = [...d.querySelectorAll("Tree > Spec")].map((s,i)=>({
+    title: s.getAttribute("title") || ("Arbre "+(i+1)),
+    nodes: (s.getAttribute("nodes")||"").split(",").filter(Boolean),
+    mast: [...(s.getAttribute("masteryEffects")||"").matchAll(/\{(\d+),(\d+)\}/g)].map(m=>[m[1],m[2]]),
+    url: (s.querySelector("URL")?.textContent||"").trim(),
+    ver: s.getAttribute("treeVersion")||""
+  }));
+  // Items
+  const itEl = d.querySelector("Items");
+  const items = {};
+  itEl?.querySelectorAll(":scope > Item").forEach(it=>{ items[it.getAttribute("id")] = parseItem(it.textContent); });
+  let isets = [...(itEl?.querySelectorAll(":scope > ItemSet")||[])];
+  const mkSlots = p => [...p.querySelectorAll(":scope > Slot")].filter(s=>s.getAttribute("itemId")!=="0" && items[s.getAttribute("itemId")]).map(s=>({slot:s.getAttribute("name"), item:items[s.getAttribute("itemId")]}));
+  let itemSets = isets.length ? isets.map((s,i)=>({title:s.getAttribute("title")||("Stuff "+(i+1)), slots:mkSlots(s)}))
+                              : (itEl ? [{title:"Équipement", slots:mkSlots(itEl)}] : []);
+  itemSets = itemSets.filter(s=>s.slots.length);
+  const notes = (d.querySelector("Notes")?.textContent||"").trim();
+  return {info, skillSets, specs, itemSets, notes};
+}
+async function getParsed(b){
+  if (!cache[b.id]) cache[b.id] = parseBuild(b.xml);
+  return cache[b.id];
+}
+
+/* ============ Données d'arbre (officielles GGG) ============ */
+function loadTree(force){
+  if (TREE && !force) return Promise.resolve(TREE);
+  if (treeLoading) return treeLoading;
+  treeLoading = fetch("https://raw.githubusercontent.com/grindinggear/skilltree-export/master/data.json")
+    .then(r=>r.json()).then(d=>{
+      const n={}, m={};
+      for (const [id,v] of Object.entries(d.nodes||{})){
+        if (v.isMastery){ n[id]=[v.name,"M"]; (v.masteryEffects||[]).forEach(e=>m[e.effect]=e.stats); }
+        else if (v.ascendancyName){ n[id]=[v.name, v.isNotable?"A":"a", v.isNotable?v.stats:0]; }
+        else if (v.isKeystone) n[id]=[v.name,"K",v.stats];
+        else if (v.isNotable) n[id]=[v.name,"N",v.stats];
+        else if (v.isJewelSocket) n[id]=["Socket de joyau","J"];
+      }
+      TREE = {v:d.tree||"", at:Date.now(), n, m}; store.set(LST, TREE); return TREE;
+    }).catch(()=>null).finally(()=>treeLoading=null);
+  return treeLoading;
+}
+function specSummary(spec){
+  const T = TREE?.n||{}; let asc=0, pts=0;
+  for (const id of spec.nodes){ const t=T[id]?.[1]; if (t==="A"||t==="a") asc++; else pts++; }
+  return {pts, asc};
+}
+
+/* ============ Rendu ============ */
+const TABS = [["lvl","🗺","Leveling"],["gems","💎","Gemmes"],["tree","✶","Arbre"],["gear","🛡","Stuff"],["atlas","🌐","Atlas"],["notes","📜","Notes"]];
+function renderNav(){
+  document.getElementById("nav").innerHTML = TABS.map(([k,i,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}"><b>${i}</b>${l}</button>`).join("");
+}
+function renderSel(){
+  const sel = document.getElementById("buildSel");
+  sel.innerHTML = S.builds.length ? S.builds.map(b=>`<option value="${b.id}" ${b.id===S.cur?"selected":""}>${esc(b.name)}</option>`).join("") : `<option>Aucun build</option>`;
+}
+async function render(){
+  renderNav(); renderSel();
+  const M = document.getElementById("main");
+  const b = cur();
+  if (S.tab==="import" || !b) { M.innerHTML = viewImport(); return; }
+  let P; try { P = await getParsed(b); } catch(e){ M.innerHTML = `<div class="card warn">Erreur : ${esc(e.message)}</div>`; return; }
+  b.ui ??= {}; b.prog ??= {}; b.lvl ??= 1;
+  const V = {lvl:viewLvl, gems:viewGems, tree:viewTree, gear:viewGear, atlas:viewAtlas, notes:viewNotes}[S.tab] || viewLvl;
+  M.innerHTML = V(b,P);
+  window.scrollTo({top:0});
+}
+
+function viewImport(){
+  return `
+  <div class="card">
+    <h2>Importer un build</h2>
+    <p class="mut">Colle un code <b>Path of Building</b> (Export → Copier), ou un lien pobb.in / pastebin. Les arbres, sets de gemmes et sets de stuff nommés avec un niveau (ex. « Lvl 30 ») sont placés automatiquement dans le guide de leveling.</p>
+    <input type="text" id="impName" placeholder="Nom (ex. Arc Elementalist)">
+    <div style="height:8px"></div>
+    <textarea id="impCode" placeholder="eNrtfWtz2ziy6Oe..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="pri" data-act="import">Importer</button>
+      <span class="sp"></span>
+      ${S.builds.length?`<button data-act="cancelImport">Annuler</button>`:`<button data-act="demo">Essayer la démo</button>`}
+    </div>
+    <p id="impErr" class="warn"></p>
+  </div>
+  ${S.builds.length?`<div class="card"><h3>Mes builds</h3>${S.builds.map(b=>`<div class="row chk"><span class="sp">${esc(b.name)}</span><button class="sm" data-act="rename" data-id="${b.id}">Renommer</button><button class="sm" data-act="del" data-id="${b.id}">Suppr.</button></div>`).join("")}</div>`:""}
+  <div class="card mut">💡 Astuce : sur ton téléphone, utilise « Ajouter à l'écran d'accueil » pour l'avoir comme une app. Tout est stocké localement sur l'appareil.</div>`;
+}
+
+function lvlBar(b){
+  return `<div class="lvl"><span class="mut">Niveau</span><button data-act="lvl" data-d="-1">−</button><input id="lvlIn" type="number" min="1" max="100" value="${b.lvl}" inputmode="numeric"><button data-act="lvl" data-d="1">＋</button></div>`;
+}
+function inRange(l, a){ return l!=null && l>=a.lv[0] && l<(a.n===10?a.lv[1]:a.lv[1]) ; }
+function actOf(l){ if (l==null) return null; for (const a of ACTS) if (l<a.lv[1]) return a.n; return "Maps"; }
+
+function viewLvl(b,P){
+  const entries = [];
+  P.specs.forEach((s,i)=>entries.push({k:"tree", i, l:lvlOf(s.title), title:s.title}));
+  P.skillSets.forEach((s,i)=>entries.push({k:"gems", i, l:lvlOf(s.title), title:s.title}));
+  P.itemSets.forEach((s,i)=>entries.push({k:"gear", i, l:lvlOf(s.title), title:s.title}));
+  const byAct = {};
+  entries.forEach(e=>{ const a = actOf(e.l) ?? "none"; (byAct[a] ??= []).push(e); });
+  const curAct = actOf(b.lvl);
+  let totalQ=0, doneQ=0;
+  ACTS.forEach(a=>a.q.forEach((q,j)=>{ totalQ+=q[1]; if (b.prog["q"+a.n+"_"+j]) doneQ+=q[1]; }));
+  const ent = e => {
+    let extra = "";
+    if (e.k==="gems" && e.i>0) extra = gemDiffHtml(P.skillSets[e.i-1], P.skillSets[e.i]);
+    if (e.k==="tree"){ const s=P.specs[e.i]; const sm=specSummary(s); extra = `<span class="pill">${sm.pts} pts</span>${sm.asc?` <span class="pill">${sm.asc} asc.</span>`:""}`; const nn = treeAdded(P,e.i).filter(x=>x.t!=="a").slice(0,6); if (nn.length) extra += `<div class="diff">${nn.map(x=>`<span class="pill add">＋ ${esc(x.n)}</span>`).join("")}</div>`; }
+    if (e.k==="gear") extra = `<span class="pill">${P.itemSets[e.i].slots.length} objets</span>`;
+    const ico = {tree:"✶ Arbre",gems:"💎 Gemmes",gear:"🛡 Stuff"}[e.k];
+    return `<div class="tl" data-goto="${e.k}" data-i="${e.i}"><span class="k">${ico}</span> · ${esc(e.title)} ${e.k!=="gems"?extra:""}${e.k==="gems"?extra:""}</div>`;
+  };
+  const sortE = arr => (arr||[]).sort((x,y)=>(x.l??0)-(y.l??0));
+  let h = `<div class="card"><div class="row"><div class="sp"><h2>${esc(b.name)}</h2><div class="mut">${esc(P.info.cls)}${P.info.asc&&P.info.asc!=="None"?" · "+esc(P.info.asc):""}</div></div>${lvlBar(b)}</div>
+    <div class="row mut" style="margin-top:8px"><span class="sp">Points de quête : ${doneQ}/${totalQ}</span><span>Acte ${esc(curAct)}</span></div>
+    <div class="bar"><i style="width:${Math.round(doneQ/totalQ*100)}%"></i></div></div>`;
+  if (P.info.poe2) h += `<div class="card warn">Build PoE 2 détecté : la checklist d'actes ci-dessous est celle de PoE 1.</div>`;
+  for (const a of ACTS){
+    const done = a.q.every((q,j)=>b.prog["q"+a.n+"_"+j]);
+    const open = b.ui["act"+a.n] ?? (a.n===curAct);
+    h += `<details class="card ${a.n===curAct?"now":""} ${done&&a.n!==curAct?"done":""}" ${open?"open":""} data-ui="act${a.n}">
+      <summary class="row"><h2 class="sp">Acte ${a.n}</h2><span class="pill">niv ${a.lv[0]}–${a.lv[1]}</span>${(byAct[a.n]||[]).length?`<span class="pill g">${byAct[a.n].length} étape(s)</span>`:""}</summary>
+      <h3>Points passifs</h3>
+      ${a.q.map((q,j)=>chk(b,"q"+a.n+"_"+j, `${esc(q[0])} <span class="pill g">+${q[1]}</span>`)).join("")}
+      <h3>À faire</h3>
+      ${a.t.map((t,j)=>chk(b,"t"+a.n+"_"+j, esc(t))).join("")}
+      ${(byAct[a.n]||[]).length?`<h3>Ton build</h3>${sortE(byAct[a.n]).map(ent).join("")}`:""}
+    </details>`;
+  }
+  const mapsE = byAct["Maps"];
+  h += `<details class="card ${curAct==="Maps"?"now":""}" ${b.ui.actMaps??(curAct==="Maps")?"open":""} data-ui="actMaps"><summary class="row"><h2 class="sp">Maps / Endgame</h2><span class="pill">niv 69+</span></summary>
+    ${chk(b,"lab4","Labyrinthe Éternel (Uber) → 4e ascendance")}
+    ${chk(b,"res","Résistances élémentaires 75% (cap)")}
+    ${chk(b,"chaos","Résistance chaos positive")}
+    ${mapsE?`<h3>Ton build</h3>${sortE(mapsE).map(ent).join("")}`:""}
+    <div class="tl" data-goto="atlas" data-i="0"><span class="k">🌐 Atlas</span> · ouvrir la progression d'atlas</div></details>`;
+  if (byAct.none) h += `<div class="card"><h3>Sans niveau dans le titre</h3>${byAct.none.map(ent).join("")}<p class="mut">Renomme tes arbres / sets dans PoB avec « Lvl 30 », « Lvl 60 »… pour qu'ils se placent dans les actes.</p></div>`;
+  return h;
+}
+function chk(b,key,html){ const on=!!b.prog[key]; return `<label class="chk ${on?"on":""}"><input type="checkbox" data-prog="${key}" ${on?"checked":""}><span>${html}</span></label>`; }
+
+function gemDiffHtml(A,B){
+  const names = s => { const m=new Map(); s.groups.forEach(g=>g.gems.forEach(x=>{ if(x.on && g.on) m.set(x.n, x); })); return m; };
+  const a=names(A), c=names(B);
+  const add=[...c.keys()].filter(k=>!a.has(k)), rem=[...a.keys()].filter(k=>!c.has(k));
+  if (!add.length && !rem.length) return `<div class="diff mut">Mêmes gemmes que « ${esc(A.title)} »</div>`;
+  return `<div class="diff">${add.map(n=>`<span class="pill add">＋ ${esc(n)}</span>`).join("")}${rem.map(n=>`<span class="pill rem">− ${esc(n)}</span>`).join("")}</div>`;
+}
+function seg(kind, arr, sel){
+  if (arr.length<2) return "";
+  return `<div class="seg">${arr.map((s,i)=>`<button data-seg="${kind}" data-i="${i}" class="${i===sel?"on":""}">${esc(s.title)}</button>`).join("")}</div>`;
+}
+const clampSel = (b,k,arr) => Math.min(b.ui[k]||0, Math.max(0,arr.length-1));
+
+function viewGems(b,P){
+  if (!P.skillSets.length) return `<div class="empty">Aucune gemme dans ce build.</div>`;
+  const i = clampSel(b,"gems",P.skillSets), S2 = P.skillSets[i];
+  let h = seg("gems", P.skillSets, i);
+  h += `<div class="card"><div class="row"><h2 class="sp">${esc(S2.title)}</h2><span class="pill">${S2.groups.length} groupes</span></div>`;
+  if (i>0) h += `<h3>Changements vs « ${esc(P.skillSets[i-1].title)} »</h3>` + gemDiffHtml(P.skillSets[i-1], S2);
+  h += `</div>`;
+  S2.groups.forEach(g=>{
+    const act = g.gems.filter(x=>!x.sup);
+    h += `<div class="card grp ${g.on?"":"done"}"><div class="lbl">${esc(g.label|| (act[0]?.n) || "Groupe")}${g.slot?" · "+esc(g.slot):""} · ${g.gems.length}L</div>
+      ${g.gems.map(x=>`<div class="gem ${x.sup?"sup":""} ${x.on?"":"off"}"><i style="background:${x.sup?"#6c6650":"var(--gold)"}"></i>${esc(x.n)}<small>${x.lv?"niv "+esc(x.lv):""}${+x.q?" · "+esc(x.q)+"%":""}</small></div>`).join("")}</div>`;
+  });
+  return h;
+}
+
+function treeAdded(P,i){
+  const s=P.specs[i], prev=i>0?new Set(P.specs[i-1].nodes):new Set(), T=TREE?.n||{};
+  const out=[];
+  s.nodes.forEach(id=>{ if (prev.has(id)) return; const n=T[id]; if (n && n[1]!=="M") out.push({id, n:n[0], t:n[1], st:n[2]}); });
+  const order={K:0,A:1,N:2,J:3,a:4};
+  return out.sort((x,y)=>order[x.t]-order[y.t]);
+}
+function viewTree(b,P){
+  if (!P.specs.length) return `<div class="empty">Aucun arbre dans ce build.</div>`;
+  const i = clampSel(b,"tree",P.specs), s=P.specs[i];
+  let h = seg("tree", P.specs, i);
+  const sm = specSummary(s);
+  h += `<div class="card"><div class="row"><h2 class="sp">${esc(s.title)}</h2><span class="pill g">${sm.pts} pts</span>${sm.asc?`<span class="pill">${sm.asc} asc.</span>`:""}</div>
+    ${s.url?`<p><a href="${esc(s.url)}" target="_blank" rel="noopener">Ouvrir l'arbre complet (site officiel) ↗</a></p>`:""}
+    ${TREE?`<p class="mut">Données d'arbre officielles du ${new Date(TREE.at).toLocaleDateString("fr-FR")} · <a href="#" data-act="reloadTree">mettre à jour</a></p>`:`<p class="mut">Chargement des noms de nœuds… (nécessite internet la 1ère fois) <button class="sm" data-act="reloadTree">Charger</button></p>`}
+  </div>`;
+  if (!TREE) return h;
+  const T=TREE.n;
+  const prev = i>0 ? new Set(P.specs[i-1].nodes) : null;
+  const now = new Set(s.nodes);
+  const list = s.nodes.map(id=>({id, x:T[id]})).filter(o=>o.x && "KNAJ".includes(o.x[1]));
+  const added = prev ? list.filter(o=>!prev.has(o.id)) : list;
+  const removed = prev ? P.specs[i-1].nodes.filter(id=>!now.has(id)).map(id=>({id,x:T[id]})).filter(o=>o.x && "KNA".includes(o.x[1])) : [];
+  const nodeHtml = (o,cls="") => `<div class="node ${o.x[1]}"><b>${o.x[1]==="K"?"◆ ":o.x[1]==="A"?"▲ ":""}${esc(o.x[0])}</b> ${cls}${o.x[2]&&o.x[2].length?`<div class="st">${o.x[2].map(x=>esc(cleanStat(x))).join(" · ")}</div>`:""}</div>`;
+  const grp = (title, arr, cls) => arr.length?`<div class="card"><h3>${title}</h3>${arr.map(o=>nodeHtml(o,cls)).join("")}</div>`:"";
+  const order = a => a.sort((p,q)=>"KANJ".indexOf(p.x[1])-"KANJ".indexOf(q.x[1]));
+  if (prev) {
+    h += grp(`À prendre depuis « ${esc(P.specs[i-1].title)} » (${added.length})`, order(added), "");
+    h += grp(`À retirer / respec (${removed.length})`, order(removed), `<span class="pill rem">respec</span>`);
+  }
+  const mast = s.mast.map(([nid,eid])=>({n:T[nid]?.[0]||"Maîtrise", st:TREE.m[eid]})).filter(x=>x.st);
+  if (mast.length) h += `<div class="card"><h3>Maîtrises (${mast.length})</h3>${mast.map(x=>`<div class="node M"><b>${esc(x.n)}</b><div class="st">${x.st.map(y=>esc(cleanStat(y))).join(" · ")}</div></div>`).join("")}</div>`;
+  h += `<details class="card" ${prev?"":"open"}><summary><h3 style="display:inline">Tous les notables / keystones (${list.length})</h3></summary>${order(list.slice()).map(o=>nodeHtml(o)).join("")}</details>`;
+  return h;
+}
+
+function viewGear(b,P){
+  if (!P.itemSets.length) return `<div class="empty">Aucun objet dans ce build.</div>`;
+  const i = clampSel(b,"gear",P.itemSets), s=P.itemSets[i];
+  const ORDER=["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves","Boots","Amulet","Ring 1","Ring 2","Belt","Flask 1","Flask 2","Flask 3","Flask 4","Flask 5"];
+  const slots = s.slots.slice().sort((a,c)=>{ const x=ORDER.indexOf(a.slot), y=ORDER.indexOf(c.slot); return (x<0?99:x)-(y<0?99:y); });
+  const FR={"Weapon 1":"Arme","Weapon 2":"Main g.","Helmet":"Casque","Body Armour":"Torse","Gloves":"Gants","Boots":"Bottes","Amulet":"Amulette","Ring 1":"Anneau 1","Ring 2":"Anneau 2","Belt":"Ceinture"};
+  let h = seg("gear", P.itemSets, i);
+  h += `<div class="card row"><h2 class="sp">${esc(s.title)}</h2><span class="pill">${slots.length} objets</span></div>`;
+  h += slots.map(o=>`<details class="item r-${esc(o.item.rarity)}"><summary><span class="slot">${esc(FR[o.slot]|| o.slot.replace("Flask","Flasque").replace(/Abyssal Socket|Jewel/i,"Joyau"))}</span><span><div class="nm">${esc(o.item.name)}</div>${o.item.base?`<div class="bs">${esc(o.item.base)}</div>`:""}</span></summary>
+    <div class="mods">${o.item.mods.map(m=>`<div class="${m.c}">${esc(m.t)}</div>`).join("")||`<span class="mut">Aucun mod</span>`}</div></details>`).join("");
+  return h;
+}
+
+function viewAtlas(b){
+  b.atlas ??= {link:"", steps: ATLAS_DEFAULT.map(x=>({...x, d:false}))};
+  const A=b.atlas, done=A.steps.filter(x=>x.d).length;
+  const stages=[...new Set(A.steps.map(x=>x.stage||"Autre"))];
+  let h = `<div class="card"><div class="row"><h2 class="sp">Progression Atlas</h2><span class="pill g">${done}/${A.steps.length}</span></div>
+    <div class="bar"><i style="width:${A.steps.length?Math.round(done/A.steps.length*100):0}%"></i></div>
+    <h3>Lien de l'arbre d'atlas</h3>
+    <div class="row"><input type="url" id="atlasLink" placeholder="lien poeplanner / pathofpathing / poe.ninja…" value="${esc(A.link)}"><button class="sm" data-act="saveLink">OK</button></div>
+    ${A.link?`<p><a href="${esc(A.link)}" target="_blank" rel="noopener">Ouvrir mon arbre d'atlas ↗</a></p>`:""}
+  </div>`;
+  stages.forEach(st=>{
+    h += `<div class="card"><h3>${esc(st)}</h3>${A.steps.map((x,j)=>x.stage===st?`<div class="row chk ${x.d?"on":""}"><input type="checkbox" data-atlas="${j}" ${x.d?"checked":""}><span class="sp">${esc(x.t)}</span><button class="ghost sm" data-act="atlasDel" data-i="${j}">✕</button></div>`:"").join("")}</div>`;
+  });
+  h += `<div class="card"><h3>Ajouter une étape</h3>
+    <input type="text" id="atlasNew" placeholder="ex. Prendre la roue Essence (4 pts)">
+    <div class="row" style="margin-top:8px"><select id="atlasStage" class="sp">${[...new Set([...stages,"Début","Blanches T1–5","Jaunes T6–10","Rouges T11–16","Endgame"])].map(s=>`<option>${esc(s)}</option>`).join("")}</select><button class="pri" data-act="atlasAdd">Ajouter</button></div>
+    <div class="row" style="margin-top:10px"><span class="sp"></span><button class="sm" data-act="atlasReset">Réinitialiser le modèle</button></div></div>`;
+  return h;
+}
+
+function pobColors(t){
+  const MAP={0:"#000",1:"#f44",2:"#4f4",3:"#77f",4:"#ff4",5:"#c6f",6:"#4ff",7:"#ccc",8:"#888",9:"#666"};
+  let out="", open=false;
+  esc(t).split(/(\^x[0-9a-fA-F]{6}|\^\d)/).forEach(p=>{
+    const m=p.match(/^\^x([0-9a-fA-F]{6})$/), n=p.match(/^\^(\d)$/);
+    if (m||n){ if(open) out+="</span>"; const c=m?"#"+m[1]:MAP[n[1]]; out+=`<span style="color:${c==="#000"||c==="#000000"?"inherit":c}">`; open=true; }
+    else out+=p;
+  });
+  return out+(open?"</span>":"");
+}
+function viewNotes(b,P){
+  return `<div class="card"><h2>Notes du build</h2></div>` + (P.notes ? `<div class="card notes">${pobColors(P.notes)}</div>` : `<div class="empty">Aucune note dans ce build PoB.</div>`) +
+    `<div class="card"><h3>Mes notes perso</h3><textarea id="myNotes" placeholder="Rappels, crafts à faire, trade…">${esc(b.myNotes||"")}</textarea></div>`;
+}
+
+/* ============ Événements ============ */
+document.addEventListener("click", async e=>{
+  const t = e.target.closest("[data-tab],[data-act],[data-seg],[data-goto]");
+  if (!t) return;
+  const b = cur();
+  if (t.dataset.tab){ S.tab=t.dataset.tab; save(); return render(); }
+  if (t.dataset.seg){ b.ui[t.dataset.seg]=+t.dataset.i; save(); return render(); }
+  if (t.dataset.goto){ S.tab=t.dataset.goto; if (b && t.dataset.goto!=="atlas") b.ui[t.dataset.goto]=+t.dataset.i; save(); return render(); }
+  const a = t.dataset.act;
+  if (a==="import"){
+    const err=document.getElementById("impErr"); err.textContent="";
+    t.disabled=true; t.textContent="Import…";
+    try{
+      const xml = await decodePob(document.getElementById("impCode").value);
+      const P = parseBuild(xml);
+      const name = document.getElementById("impName").value.trim() || [P.info.asc&&P.info.asc!=="None"?P.info.asc:P.info.cls, P.skillSets[0]?.groups.find(g=>g.gems.some(x=>!x.sup))?.gems.find(x=>!x.sup)?.n].filter(Boolean).join(" · ") || "Build";
+      const id = "b"+Date.now();
+      S.builds.push({id, name, xml, prog:{}, ui:{}, lvl:1}); S.cur=id; S.tab="lvl"; cache[id]=P; save();
+      toast("Build importé ✔"); render(); loadTree().then(()=>render());
+    } catch(ex){ err.textContent = ex.message; t.disabled=false; t.textContent="Importer"; }
+    return;
+  }
+  if (a==="demo"){ document.getElementById("impCode").value=DEMO; document.getElementById("impName").value="Démo · Arc Elementalist"; return document.querySelector('[data-act="import"]').click(); }
+  if (a==="cancelImport"){ S.tab="lvl"; save(); return render(); }
+  if (a==="del"){ const x=S.builds.find(y=>y.id===t.dataset.id); if (x && confirm(`Supprimer « ${x.name} » ? (irréversible)`)){ S.builds=S.builds.filter(y=>y!==x); if(S.cur===x.id) S.cur=S.builds[0]?.id||null; save(); render(); } return; }
+  if (a==="rename"){ const x=S.builds.find(y=>y.id===t.dataset.id); const n=prompt("Nouveau nom", x.name); if(n){ x.name=n.trim(); save(); render(); } return; }
+  if (a==="lvl"){ b.lvl=Math.max(1,Math.min(100,(+b.lvl||1)+(+t.dataset.d))); b.ui={...b.ui}; delete b.ui["act"+actOf(b.lvl)]; save(); return render(); }
+  if (a==="reloadTree"){ e.preventDefault(); toast("Téléchargement de l'arbre…"); const r=await loadTree(true); toast(r?"Arbre à jour ✔":"Échec (pas de connexion ?)"); return render(); }
+  if (a==="saveLink"){ b.atlas.link=document.getElementById("atlasLink").value.trim(); save(); return render(); }
+  if (a==="atlasAdd"){ const v=document.getElementById("atlasNew").value.trim(); if(!v) return; b.atlas.steps.push({t:v, stage:document.getElementById("atlasStage").value, d:false}); save(); return render(); }
+  if (a==="atlasDel"){ b.atlas.steps.splice(+t.dataset.i,1); save(); return render(); }
+  if (a==="atlasReset"){ if(confirm("Remettre la liste d'atlas par défaut ? Tes étapes perso seront perdues.")){ b.atlas.steps=ATLAS_DEFAULT.map(x=>({...x,d:false})); save(); render(); } return; }
+});
+document.addEventListener("change", e=>{
+  const t=e.target, b=cur();
+  if (t.id==="buildSel"){ S.cur=t.value; if(S.tab==="import") S.tab="lvl"; save(); return render(); }
+  if (t.dataset.prog){ b.prog[t.dataset.prog]=t.checked; t.closest(".chk").classList.toggle("on",t.checked); save(); return; }
+  if (t.dataset.atlas){ b.atlas.steps[+t.dataset.atlas].d=t.checked; save(); return render(); }
+  if (t.id==="lvlIn"){ b.lvl=Math.max(1,Math.min(100,+t.value||1)); save(); return render(); }
+  if (t.id==="atlasLink"){ b.atlas.link=t.value.trim(); save(); }
+});
+document.addEventListener("input", e=>{ if (e.target.id==="myNotes"){ cur().myNotes=e.target.value; save(); } });
+document.addEventListener("toggle", e=>{ const k=e.target.dataset?.ui; if (k && cur()){ cur().ui[k]=e.target.open; save(); } }, true);
+document.getElementById("addBtn").onclick = ()=>{ S.tab="import"; render(); };
+
+render();
+if (S.builds.length && !TREE) loadTree().then(t=>t&&render());
+</script>
+</body>
+</html>
