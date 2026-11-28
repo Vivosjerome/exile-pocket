@@ -276,29 +276,222 @@ function specSummary(spec){
   return {pts, asc};
 }
 
+/* ============ Compte PoE (profil public) ============ */
+// GGG n'accepte pas de nouvelles applis OAuth : on lit le profil public (mêmes pages que Path of Building),
+// via un petit relais (proxy/worker.js) car le site PoE n'autorise pas les appels directs depuis une page web.
+const poeUI = {list:S.poeList||null, err:"", busy:false, autoLoaded:false};   // compte + dernière liste de persos gardés en mémoire
+let poeSyncing = false;
+const ago = t => { if (!t) return "jamais synchronisé"; const m=Math.round((Date.now()-t)/60000); return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:new Date(t).toLocaleDateString("fr-FR"); };
+function normAcct(v){
+  v = String(v||"").trim();
+  const m = v.match(/view-profile\/([^/?#]+)/i);           // lien de profil : …/view-profile/Pseudo-1234/characters
+  if (m) v = decodeURIComponent(m[1]).replace(/-(\d{4})$/, "#$1");
+  return v;
+}
+async function poeGet(ep, params){
+  const qs = new URLSearchParams(Object.entries(params).filter(([,v])=>v)).toString();
+  const base = String(S.proxy||"").trim().replace(/\/+$/,"");
+  const url = base ? `${base}/${ep}?${qs}` : `https://www.pathofexile.com/character-window/${ep}?${qs}`;
+  let r;
+  try { r = await fetch(url, {headers:{Accept:"application/json"}}); }
+  catch(e){ throw new Error(base ? "Relais injoignable : vérifie son adresse (⚙ Relais) et ta connexion." : "Le site PoE bloque l'accès direct depuis le navigateur : configure le relais (⚙ Relais ci-dessous)."); }
+  let j = null; try { j = await r.json(); } catch(e){}
+  if (r.status===403) throw new Error("Profil privé : sur pathofexile.com → My Account → Privacy Settings, rends l'onglet Personnages public.");
+  if (r.status===404) throw new Error("Compte ou perso introuvable. Vérifie le nom exact avec le #1234.");
+  if (r.status===429) throw new Error("Trop de requêtes vers PoE, réessaie dans une minute.");
+  if (!r.ok || !j) throw new Error(`Erreur PoE (${r.status}).`);
+  if (j.error) throw new Error("PoE : "+(j.error.message||"erreur"));
+  return j;
+}
+async function poeFetchChar(acct, realm, name){
+  const q = {accountName:acct, character:name, realm};
+  const it = await poeGet("get-items", q);
+  const pas = await poeGet("get-passive-skills", q);
+  return {ch: it.character || {name}, it, pas};
+}
+
+/* --- Perso PoE → XML PoB (réutilise tout l'affichage existant) --- */
+const CLASSES = ["Scion","Marauder","Ranger","Witch","Duelist","Templar","Shadow"];
+const INV = {Weapon:"Weapon 1",Offhand:"Weapon 2",Weapon2:"Weapon 1 Swap",Offhand2:"Weapon 2 Swap",Helm:"Helmet",BodyArmour:"Body Armour",Gloves:"Gloves",Boots:"Boots",Amulet:"Amulet",Ring:"Ring 1",Ring2:"Ring 2",Belt:"Belt"};
+const RARITY = {0:"NORMAL",1:"MAGIC",2:"RARE",3:"UNIQUE",9:"RELIC"};
+const noTags = s => cleanStat(String(s??"").replace(/<<[^>]*>>/g,"")).trim();
+const modLines = a => (a||[]).flatMap(m=>String(m).split("\n")).map(noTags).filter(Boolean);
+const isGem = g => g && (g.frameType===4 || "support" in g);
+function poeItemText(it){
+  const r = RARITY[it.frameType] || "NORMAL", nm = noTags(it.name), tl = noTags(it.typeLine);
+  const L = ["Rarity: "+r];
+  if (r==="RARE"||r==="UNIQUE"||r==="RELIC") L.push(nm||tl, noTags(it.baseType)||tl); else L.push(tl||nm);
+  const impl = [...modLines(it.enchantMods).map(m=>"{enchant}"+m), ...modLines(it.implicitMods)];
+  L.push("Implicits: "+impl.length, ...impl,
+    ...modLines(it.fracturedMods).map(m=>"{fractured}"+m), ...modLines(it.explicitMods), ...modLines(it.craftedMods).map(m=>"{crafted}"+m));
+  if (it.corrupted) L.push("Corrupted");
+  return L.join("\n");
+}
+function poeGemGroups(it){
+  const socks = it.sockets||[], groups = new Map();
+  (it.socketedItems||[]).filter(isGem).forEach(g=>{
+    const k = socks[g.socket]?.group ?? ("s"+g.socket);
+    const prop = n => String((g.properties||[]).find(p=>p.name===n)?.values?.[0]?.[0] ?? "");
+    const n = noTags(g.typeLine||g.baseType).replace(/ Support$/,"");
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({n, sup:!!g.support, lv:parseInt(prop("Level"))||"", q:parseInt(prop("Quality").replace(/\D/g,""))||0});
+  });
+  return [...groups.values()];
+}
+function poeMasteries(me){
+  // Format historique : valeur = (effet << 16) | nœud ; sinon {nœud: effet}
+  return Object.entries(me||{}).map(([k,v])=>{ v=+v; return v>65535 ? [v & 0xFFFF, v>>>16] : [+k, v]; }).filter(([n,e])=>n && e);
+}
+function poeTreeUrl(classId, asc, nodes, mast){
+  const n = nodes.filter(h=>h>0 && h<65536).slice(0,255), m = mast.slice(0,255);
+  const B = [0,0,0,6, classId&255, asc&3, n.length];
+  n.forEach(h=>B.push(h>>8&255, h&255));
+  B.push(0, m.length);
+  m.forEach(([node,eff])=>B.push(eff>>8&255, eff&255, node>>8&255, node&255));
+  return "https://www.pathofexile.com/passive-skill-tree/"+btoa(String.fromCharCode(...B)).replace(/\+/g,"-").replace(/\//g,"_");
+}
+function charToXml(ch, itemsJ, pas, acct){
+  const cls = CLASSES[ch.classId] ?? ch.class ?? "";
+  const asc = ch.class && ch.class!==cls ? ch.class : "None";
+  const lvl = +ch.level||1, title = `Actuel · niv ${lvl}`;
+  const eq = (itemsJ?.items||[]).map(it=>({it, slot: it.inventoryId==="Flask" ? "Flask "+((+it.x||0)+1) : INV[it.inventoryId]})).filter(o=>o.slot);
+  const groups = [];
+  eq.forEach(({it,slot})=>poeGemGroups(it).forEach(g=>groups.push({slot, g})));
+  groups.sort((a,c)=>c.g.length-a.g.length);
+  (pas?.items||[]).forEach((it,i)=>eq.push({it, slot:"Jewel "+(i+1)}));
+  const gemXml = x => `<Gem nameSpec="${esc(x.n)}" skillId="${x.sup?"Support":""}${esc(x.n.replace(/[^A-Za-z]/g,""))}" level="${x.lv}" quality="${x.q}" enabled="true"/>`;
+  const nodes = (pas?.hashes||[]).map(Number).filter(Boolean);
+  const mast = poeMasteries(pas?.mastery_effects);
+  const spec = nodes.length ? `<Spec title="${esc(title)}" treeVersion="${esc(TREE?.v||"")}" classId="${+ch.classId||0}" ascendClassId="${+ch.ascendancyClass||0}" nodes="${nodes.join(",")}" masteryEffects="${mast.map(([n,e])=>`{${n},${e}}`).join(",")}"><URL>${esc(poeTreeUrl(+ch.classId||0, +ch.ascendancyClass||0, nodes, mast))}</URL></Spec>` : "";
+  const notes = `Perso importé depuis le compte PoE ${acct||""} · ligue ${ch.league||"?"} · le ${new Date().toLocaleString("fr-FR")}.`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding>
+<Build level="${lvl}" className="${esc(cls)}" ascendClassName="${esc(asc)}"/>
+<Skills activeSkillSet="1"><SkillSet id="1" title="${esc(title)}">${groups.map(({slot,g})=>`<Skill slot="${esc(slot)}" enabled="true">${g.map(gemXml).join("")}</Skill>`).join("")}</SkillSet></Skills>
+<Tree activeSpec="1">${spec}</Tree>
+<Items activeItemSet="1">${eq.map((o,i)=>`<Item id="${i+1}">${esc(poeItemText(o.it))}</Item>`).join("")}<ItemSet id="1" title="${esc(title)}">${eq.map((o,i)=>`<Slot name="${esc(o.slot)}" itemId="${i+1}"/>`).join("")}</ItemSet></Items>
+<Notes>${esc(notes)}</Notes>
+</PathOfBuilding>`;
+}
+
+/* --- Actions --- */
+function setLevel(b, l){ b.lvl=Math.max(1,Math.min(100,+l||1)); b.ui={...b.ui}; delete b.ui["act"+actOf(b.lvl)]; }
+async function poeListChars(){
+  const acct = normAcct(document.getElementById("poeAcct")?.value ?? S.poeAcct), realm = document.getElementById("poeRealm")?.value || S.poeRealm || "pc";
+  if (!acct){ poeUI.err = "Entre ton nom de compte (ex. Pseudo#1234)."; return render(true); }
+  S.poeAcct = acct; S.poeRealm = realm; save();
+  poeUI.busy = true; poeUI.err = ""; render(true);
+  try {
+    const j = await poeGet("get-characters", {accountName:acct, realm});
+    poeUI.list = S.poeList = {acct, realm, chars: Array.isArray(j) ? j : (j.characters||[]), at:Date.now()};
+    save();
+  } catch(e){
+    poeUI.err = e.message + (acct.includes("#") ? "" : " (as-tu bien mis le #1234 ?)");
+    if (poeUI.list && (poeUI.list.acct!==acct || poeUI.list.realm!==realm)) poeUI.list = null;   // garde la dernière liste connue du même compte
+  }
+  poeUI.busy = false; if (S.tab==="import" || !cur()) render(true);
+}
+async function poeImport(name, btn){
+  const L = poeUI.list; if (!L) return;
+  if (btn){ btn.disabled = true; btn.textContent = "…"; }
+  try {
+    const {ch, it, pas} = await poeFetchChar(L.acct, L.realm, name);
+    const C = {...(L.chars.find(c=>c.name===name)||{}), ...ch};
+    const xml = charToXml(C, it, pas, L.acct);
+    const P = parseBuild(xml);
+    let b = S.builds.find(x=>x.poe?.mode==="full" && x.poe.char===name && x.poe.acct===L.acct && x.poe.realm===L.realm);
+    if (!b){ b = {id:"b"+Date.now(), name:C.name||name, prog:{}, ui:{}}; S.builds.push(b); }
+    b.xml = xml; cache[b.id] = P; setLevel(b, C.level);
+    b.poe = {acct:L.acct, realm:L.realm, char:name, mode:"full", at:Date.now()};
+    S.cur = b.id; S.tab = "lvl"; poeUI.err = ""; save();
+    toast(`${b.name} importé ✔`); render(); loadTree().then(()=>render(true));
+  } catch(e){ poeUI.err = e.message; render(true); }
+}
+function poeLink(name){
+  const L = poeUI.list, b = cur(), c = L?.chars.find(x=>x.name===name);
+  if (!b || !c) return;
+  b.poe = {acct:L.acct, realm:L.realm, char:name, mode:"level", at:Date.now()};
+  setLevel(b, c.level); S.tab = "lvl"; save();
+  toast(`« ${b.name} » lié à ${name} (niv ${b.lvl}) ✔`); render();
+}
+async function poeSync(b, quiet){
+  const p = b?.poe; if (!p || poeSyncing) return;
+  poeSyncing = true; if (!quiet) toast("Synchro avec PoE…");
+  try {
+    let ch, changed = false;
+    if (p.mode==="full"){
+      const r = await poeFetchChar(p.acct, p.realm, p.char);
+      ch = r.ch;
+      const xml = charToXml(ch, r.it, r.pas, p.acct);
+      if (xml.replace(/<Notes>[\s\S]*<\/Notes>/,"") !== String(b.xml||"").replace(/<Notes>[\s\S]*<\/Notes>/,"")){ b.xml = xml; delete cache[b.id]; changed = true; }
+    } else {
+      const j = await poeGet("get-characters", {accountName:p.acct, realm:p.realm});
+      ch = (Array.isArray(j) ? j : (j.characters||[])).find(c=>c.name===p.char);
+      if (!ch) throw new Error(`Perso « ${p.char} » introuvable sur le compte (supprimé ou renommé ?).`);
+    }
+    const old = b.lvl;
+    if (ch.level && +ch.level!==+old){ setLevel(b, ch.level); changed = true; }
+    const known = S.poeList?.acct===p.acct && S.poeList.chars.find(c=>c.name===p.char);
+    if (known && ch.level) known.level = ch.level;
+    p.at = Date.now(); delete p.err; save();
+    if (b===cur() && S.tab!=="import") render(!changed || quiet);
+    if (!quiet || +ch.level!==+old) toast(+ch.level!==+old ? `${p.char} : niveau ${old} → ${ch.level}` : "Perso à jour ✔");
+  } catch(e){
+    p.err = e.message; save(); if (b===cur() && S.tab!=="import") render(true);
+    if (!quiet) toast("Échec de la synchro");
+  } finally { poeSyncing = false; }
+}
+function poeAutoSync(){ const b = cur(); if (b?.poe && Date.now()-(b.poe.at||0) > 3*60e3) poeSync(b, true); }
+
 /* ============ Rendu ============ */
-const TABS = [["lvl","🗺","Leveling"],["gems","💎","Gemmes"],["tree","✶","Arbre"],["gear","🛡","Stuff"],["atlas","🌐","Atlas"],["notes","📜","Notes"]];
+const TABS =[["lvl","🗺","Leveling"],["gems","💎","Gemmes"],["tree","✶","Arbre"],["gear","🛡","Stuff"],["atlas","🌐","Atlas"],["notes","📜","Notes"]];
 function renderNav(){
   document.getElementById("nav").innerHTML = TABS.map(([k,i,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}"><b>${i}</b>${l}</button>`).join("");
 }
 function renderSel(){
   const sel = document.getElementById("buildSel");
-  sel.innerHTML = S.builds.length ? S.builds.map(b=>`<option value="${b.id}" ${b.id===S.cur?"selected":""}>${esc(b.name)}</option>`).join("") : `<option>Aucun build</option>`;
+  sel.innerHTML = S.builds.length ? S.builds.map(b=>`<option value="${b.id}" ${b.id===S.cur?"selected":""}>${b.poe?"🔗 ":""}${esc(b.name)}</option>`).join("") : `<option>Aucun build</option>`;
 }
-async function render(){
+async function render(keepScroll){
   renderNav(); renderSel();
   const M = document.getElementById("main");
   const b = cur();
-  if (S.tab==="import" || !b) { M.innerHTML = viewImport(); return; }
+  if (S.tab==="import" || !b) {
+    M.innerHTML = viewImport();
+    // Compte déjà enregistré : recharge la liste de persos tout seul (1 fois par ouverture de l'app)
+    if (S.poeAcct && !poeUI.autoLoaded && !poeUI.busy){ poeUI.autoLoaded = true; poeListChars(); }
+    return;
+  }
   let P; try { P = await getParsed(b); } catch(e){ M.innerHTML = `<div class="card warn">Erreur : ${esc(e.message)}</div>`; return; }
   b.ui ??= {}; b.prog ??= {}; b.lvl ??= 1;
   const V = {lvl:viewLvl, gems:viewGems, tree:viewTree, gear:viewGear, atlas:viewAtlas, notes:viewNotes}[S.tab] || viewLvl;
   M.innerHTML = V(b,P);
-  window.scrollTo({top:0});
+  if (!keepScroll) window.scrollTo({top:0});
+}
+
+function poeCard(){
+  const b = cur(), L = poeUI.list;
+  const canLink = b && b.poe?.mode!=="full";
+  const chars = L ? L.chars.slice().sort((x,y)=>(y.lastActive?1:0)-(x.lastActive?1:0) || (y.level||0)-(x.level||0)) : [];
+  return `<div class="card">
+    <h2>Depuis mon compte PoE</h2>
+    <p class="mut">Récupère ton vrai perso : niveau, gemmes, arbre et stuff. Entre ton nom de compte avec le <b>#1234</b> (visible sur ton profil pathofexile.com), ou colle le lien de ton profil.</p>
+    <div class="row"><input type="text" id="poeAcct" placeholder="Pseudo#1234" value="${esc(S.poeAcct||"")}" autocapitalize="off" autocorrect="off" spellcheck="false"><select id="poeRealm" aria-label="Plateforme" style="flex:none">${[["pc","PC"],["xbox","Xbox"],["sony","PS"]].map(([v,l])=>`<option value="${v}" ${(S.poeRealm||"pc")===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="row" style="margin-top:8px"><button class="pri" data-act="poeList" ${poeUI.busy?"disabled":""}>${poeUI.busy?"Chargement…":"Voir mes persos"}</button></div>
+    ${poeUI.err?`<p class="warn">${esc(poeUI.err)}</p>`:""}
+    ${L?`<h3>Persos de ${esc(L.acct)} (${chars.length})</h3>
+      ${chars.map(c=>`<div class="row chk"><span class="sp"><b>${esc(c.name)}</b><br><span class="mut">niv ${esc(c.level)} · ${esc(c.class)} · ${esc(c.league)}</span></span><button class="sm pri" data-act="poeImport" data-n="${esc(c.name)}">Importer</button>${canLink?`<button class="sm" data-act="poeLink" data-n="${esc(c.name)}">Lier</button>`:""}</div>`).join("") || `<p class="mut">Aucun perso visible sur ce compte.</p>`}
+      ${canLink&&chars.length?`<p class="mut">« Importer » crée un build à partir de ton perso. « Lier » garde ton build PoB « ${esc(b.name)} » et synchronise seulement ton niveau.</p>`:""}`:""}
+    <details style="margin-top:8px"><summary class="mut">⚙ Relais (proxy)${S.proxy?" · configuré ✔":""}</summary>
+      <p class="mut">Le site de PoE bloque les appels directs depuis une page web. Déploie le petit relais gratuit fourni dans <b>proxy/worker.js</b> (Cloudflare Workers, ~5 min, voir proxy/README.md) puis colle son adresse ici :</p>
+      <input type="url" id="poeProxy" placeholder="https://exile-pocket.ton-nom.workers.dev" value="${esc(S.proxy||"")}" autocapitalize="off" spellcheck="false">
+    </details>
+    <p class="mut" style="font-size:11px;margin-bottom:0">Ton profil doit montrer l'onglet Personnages (pathofexile.com → My Account → Privacy Settings). Exile Pocket n'est ni affilié ni approuvé par Grinding Gear Games.</p>
+  </div>`;
 }
 
 function viewImport(){
-  return `
+  return `${poeCard()}
   <div class="card">
     <h2>Importer un build</h2>
     <p class="mut">Colle un code <b>Path of Building</b> (Export → Copier), ou un lien pobb.in / pastebin. Les arbres, sets de gemmes et sets de stuff nommés avec un niveau (ex. « Lvl 30 ») sont placés automatiquement dans le guide de leveling.</p>
@@ -312,7 +505,7 @@ function viewImport(){
     </div>
     <p id="impErr" class="warn"></p>
   </div>
-  ${S.builds.length?`<div class="card"><h3>Mes builds</h3>${S.builds.map(b=>`<div class="row chk"><span class="sp">${esc(b.name)}</span><button class="sm" data-act="rename" data-id="${b.id}">Renommer</button><button class="sm" data-act="del" data-id="${b.id}">Suppr.</button></div>`).join("")}</div>`:""}
+  ${S.builds.length?`<div class="card"><h3>Mes builds</h3>${S.builds.map(b=>`<div class="row chk"><span class="sp">${b.poe?"🔗 ":""}${esc(b.name)}</span>${b.poe?`<button class="sm" data-act="poeUnlink" data-id="${b.id}">Délier</button>`:""}<button class="sm" data-act="rename" data-id="${b.id}">Renommer</button><button class="sm" data-act="del" data-id="${b.id}">Suppr.</button></div>`).join("")}</div>`:""}
   <div class="card mut">💡 Astuce : sur ton téléphone, utilise « Ajouter à l'écran d'accueil » pour l'avoir comme une app. Tout est stocké localement sur l'appareil.</div>`;
 }
 
@@ -342,6 +535,7 @@ function viewLvl(b,P){
   };
   const sortE = arr => (arr||[]).sort((x,y)=>(x.l??0)-(y.l??0));
   let h = `<div class="card"><div class="row"><div class="sp"><h2>${esc(b.name)}</h2><div class="mut">${esc(P.info.cls)}${P.info.asc&&P.info.asc!=="None"?" · "+esc(P.info.asc):""}</div></div>${lvlBar(b)}</div>
+    ${b.poe?`<div class="row mut" style="margin-top:8px"><span class="sp">🔗 ${esc(b.poe.char)}${b.poe.mode==="level"?" · niveau synchronisé":""} · ${ago(b.poe.at)}${b.poe.err?`<br><span class="warn">${esc(b.poe.err)}</span>`:""}</span><button class="sm" data-act="poeSync">🔄 Synchro</button></div>`:""}
     <div class="row mut" style="margin-top:8px"><span class="sp">Points de quête : ${doneQ}/${totalQ}</span><span>Acte ${esc(curAct)}</span></div>
     <div class="bar"><i style="width:${Math.round(doneQ/totalQ*100)}%"></i></div></div>`;
   if (P.info.poe2) h += `<div class="card warn">Build PoE 2 détecté : la checklist d'actes ci-dessous est celle de PoE 1.</div>`;
@@ -503,6 +697,11 @@ document.addEventListener("click", async e=>{
     } catch(ex){ err.textContent = ex.message; t.disabled=false; t.textContent="Importer"; }
     return;
   }
+  if (a==="poeList") return poeListChars();
+  if (a==="poeImport") return poeImport(t.dataset.n, t);
+  if (a==="poeLink") return poeLink(t.dataset.n);
+  if (a==="poeSync") return poeSync(b, false);
+  if (a==="poeUnlink"){ const x=S.builds.find(y=>y.id===t.dataset.id); if (x && confirm(`Délier « ${x.name} » de ${x.poe.char} ? Le build reste, il ne sera juste plus synchronisé.`)){ delete x.poe; save(); render(true); } return; }
   if (a==="demo"){ document.getElementById("impCode").value=DEMO; document.getElementById("impName").value="Démo · Arc Elementalist"; return document.querySelector('[data-act="import"]').click(); }
   if (a==="cancelImport"){ S.tab="lvl"; save(); return render(); }
   if (a==="del"){ const x=S.builds.find(y=>y.id===t.dataset.id); if (x && confirm(`Supprimer « ${x.name} » ? (irréversible)`)){ S.builds=S.builds.filter(y=>y!==x); if(S.cur===x.id) S.cur=S.builds[0]?.id||null; save(); render(); } return; }
@@ -516,18 +715,30 @@ document.addEventListener("click", async e=>{
 });
 document.addEventListener("change", e=>{
   const t=e.target, b=cur();
-  if (t.id==="buildSel"){ S.cur=t.value; if(S.tab==="import") S.tab="lvl"; save(); return render(); }
+  if (t.id==="buildSel"){ S.cur=t.value; if(S.tab==="import") S.tab="lvl"; save(); render(); return poeAutoSync(); }
+  if (t.id==="poeProxy"){ S.proxy=t.value.trim(); save(); toast(S.proxy?"Relais enregistré ✔":"Relais retiré"); return; }
+  if (t.id==="poeAcct"){ S.poeAcct=normAcct(t.value); save(); return; }
+  if (t.id==="poeRealm"){ S.poeRealm=t.value; save(); return; }
   if (t.dataset.prog){ b.prog[t.dataset.prog]=t.checked; t.closest(".chk").classList.toggle("on",t.checked); save(); return; }
   if (t.dataset.atlas){ b.atlas.steps[+t.dataset.atlas].d=t.checked; save(); return render(); }
   if (t.id==="lvlIn"){ b.lvl=Math.max(1,Math.min(100,+t.value||1)); save(); return render(); }
   if (t.id==="atlasLink"){ b.atlas.link=t.value.trim(); save(); }
 });
-document.addEventListener("input", e=>{ if (e.target.id==="myNotes"){ cur().myNotes=e.target.value; save(); } });
+document.addEventListener("input", e=>{
+  if (e.target.id==="myNotes"){ cur().myNotes=e.target.value; save(); }
+  if (e.target.id==="poeAcct"){ S.poeAcct=normAcct(e.target.value); save(); }      // enregistré à chaque lettre tapée
+  if (e.target.id==="poeProxy"){ S.proxy=e.target.value.trim(); save(); }
+});
 document.addEventListener("toggle", e=>{ const k=e.target.dataset?.ui; if (k && cur()){ cur().ui[k]=e.target.open; save(); } }, true);
 document.getElementById("addBtn").onclick = ()=>{ S.tab="import"; render(); };
 
+// Demande au navigateur de ne pas effacer les données de l'app (Safari les purge sinon après 7 jours sans visite)
+navigator.storage?.persist?.().catch(()=>{});
 render();
-if (S.builds.length && !TREE) loadTree().then(t=>t&&render());
+if (S.builds.length && !TREE) loadTree().then(t=>t&&render(true));
+// Perso lié : mise à jour auto à l'ouverture et quand on revient sur l'app (après avoir joué)
+poeAutoSync();
+document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState==="visible") poeAutoSync(); });
 </script>
 </body>
 </html>
